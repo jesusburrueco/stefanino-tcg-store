@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stefanino">
+<meta name="theme-color" content="#181428">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Stefanino TCG Store</title>
+<style>
+  :root { --bg:#181428; --card:#241e3a; --line:#3a3258; --fg:#f2eefc; --mut:#a99fc8; --gold:#d4af37; --ok:#3fb67a; --bad:#e2575b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 -apple-system, system-ui, sans-serif; }
+  header { padding:calc(env(safe-area-inset-top) + 10px) 16px 10px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--bg); z-index:5; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; color:var(--gold); letter-spacing:.5px; }
+  header small { color:var(--mut); }
+  main { padding:12px 16px calc(env(safe-area-inset-bottom) + 90px); }
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:10; }
+  nav button { flex:1; background:none; border:0; color:var(--mut); padding:10px 0 8px; font-size:12px; }
+  nav button span { display:block; font-size:22px; }
+  nav button.on { color:var(--gold); }
+  .view { display:none; } .view.on { display:block; }
+  input, select { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); font-size:16px; }
+  button.b { padding:12px 16px; border-radius:10px; border:0; background:var(--gold); color:#1a1426; font-weight:600; font-size:16px; }
+  button.s { background:var(--card); color:var(--fg); border:1px solid var(--line); }
+  button.d { background:var(--bad); color:#fff; }
+  .row { display:flex; gap:8px; align-items:center; } .row > * { flex:1; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0; display:flex; gap:10px; align-items:center; }
+  .item .t { flex:1; min-width:0; } .item .n { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .m { color:var(--mut); font-size:13px; }
+  .item .p { text-align:right; font-weight:600; } .item .q { color:var(--mut); font-size:13px; text-align:right; }
+  .pill { display:inline-block; padding:1px 6px; border-radius:6px; background:var(--line); font-size:11px; margin-left:4px; }
+  .foil { background:linear-gradient(90deg,#7a5cff,#2ec4d6); color:#fff; }
+  .muted { color:var(--mut); } .center { text-align:center; }
+  .big { font-size:28px; font-weight:700; color:var(--gold); }
+  .cardimg { width:100%; max-width:300px; border-radius:14px; display:block; margin:8px auto; }
+  .mic { width:110px; height:110px; border-radius:50%; border:0; background:var(--gold); color:#1a1426; font-size:46px; display:block; margin:24px auto 10px; box-shadow:0 0 0 0 rgba(212,175,55,.6); }
+  .mic.live { animation:pulse 1.2s infinite; background:var(--bad); color:#fff; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 24px rgba(212,175,55,0); } 100% { box-shadow:0 0 0 0 rgba(212,175,55,0); } }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-end; z-index:20; }
+  .sheet.on { display:flex; }
+  .sheet > div { background:var(--bg); width:100%; border-radius:18px 18px 0 0; padding:16px 16px calc(env(safe-area-inset-bottom) + 16px); max-height:88vh; overflow:auto; border-top:1px solid var(--line); }
+  label { display:block; font-size:13px; color:var(--mut); margin:10px 0 4px; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 80px); background:var(--fg); color:var(--bg); padding:10px 14px; border-radius:10px; display:none; z-index:30; font-weight:600; }
+  .chips button { margin:4px 4px 0 0; padding:6px 10px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--fg); font-size:14px; }
+  a { color:var(--gold); }
+  .stat { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stefanino TCG</h1>
+  <small id="stockSummary"></small>
+</header>
+
+<main>
+  <!-- STOCK -->
+  <section id="v-stock" class="view on">
+    <input id="q" type="search" placeholder="Buscar en mi stock…" autocomplete="off">
+    <div class="row" style="margin-top:8px">
+      <select id="sort">
+        <option value="name">Orden: nombre</option>
+        <option value="price">Orden: precio ↓</option>
+        <option value="qty">Orden: cantidad ↓</option>
+        <option value="updated">Orden: últimos cambios</option>
+      </select>
+    </div>
+    <div id="stockList"></div>
+  </section>
+
+  <!-- PRICES -->
+  <section id="v-price" class="view">
+    <div class="row">
+      <input id="pq" type="search" placeholder="Nombre de la carta (inglés o español)" autocomplete="off" list="acList">
+      <datalist id="acList"></datalist>
+    </div>
+    <div style="margin-top:8px"><button class="b" style="width:100%" id="pgo">Consultar precio</button></div>
+    <div id="priceOut"></div>
+  </section>
+
+  <!-- VOICE -->
+  <section id="v-voice" class="view">
+    <button class="mic" id="mic">🎤</button>
+    <p class="center muted" id="micState">Toca y habla</p>
+    <div class="box" id="heard" style="display:none"></div>
+    <div id="voiceOut"></div>
+    <div class="box muted" style="font-size:14px">
+      Ejemplos:<br>
+      • “¿Cuánto vale Sheoldred the Apocalypse?”<br>
+      • “Pon el precio de Ragavan a 45 euros”<br>
+      • “Cambia la cantidad de Fable of the Mirror-Breaker a 3”<br>
+      • “Añade 2 Lightning Bolt” · “Quita 1 Counterspell”
+    </div>
+    <div class="row"><input id="typed" placeholder="…o escríbelo aquí"><button class="b s" id="typedGo" style="flex:0 0 auto">Enviar</button></div>
+  </section>
+
+  <!-- SCAN -->
+  <section id="v-scan" class="view">
+    <p class="muted">Haz la foto con la carta recta y ocupando casi toda la imagen. Leo el nombre de la parte de arriba.</p>
+    <label class="b" style="display:block;text-align:center;padding:14px;border-radius:10px;background:var(--gold);color:#1a1426;font-weight:600;font-size:16px;margin:0">
+      📷 Hacer foto
+      <input id="cam" type="file" accept="image/*" capture="environment" style="display:none">
+    </label>
+    <canvas id="crop" style="width:100%;margin-top:10px;border-radius:10px;display:none"></canvas>
+    <p class="muted center" id="scanState"></p>
+    <div id="scanOut"></div>
+  </section>
+
+  <!-- DATA -->
+  <section id="v-data" class="view">
+    <div class="box">
+      <b>Stock de la tienda</b>
+      <p class="muted" style="font-size:14px">Carga las 146 ofertas copiadas de Cardmarket el 10/12. La app busca cada carta en Scryfall (nombre en inglés, imagen y precio). La edición la eliges tú desde cada carta.</p>
+      <button class="b" style="width:100%" id="shopLoad">Cargar stock de la tienda</button>
+    </div>
+    <div class="box">
+      <b>Pegar stock copiado de Cardmarket</b>
+      <p class="muted" style="font-size:14px">Copia la lista de ofertas de tu tienda (todas las páginas) y pégala aquí.</p>
+      <textarea id="pasteIn" rows="5" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:14px"></textarea>
+      <button class="b s" style="width:100%;margin-top:8px" id="pasteGo">Importar texto pegado</button>
+    </div>
+    <div class="box">
+      <b>Importar stock (CSV)</b>
+      <p class="muted" style="font-size:14px">Acepta el export de stock de Cardmarket y la mayoría de CSV (columnas de nombre, expansión, cantidad, precio, idioma, estado, foil).</p>
+      <label class="b s" style="display:block;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--line)">Elegir archivo<input id="csvIn" type="file" accept=".csv,text/csv,text/plain" style="display:none"></label>
+      <label><input type="checkbox" id="replaceAll" style="width:auto"> Reemplazar todo el stock actual</label>
+    </div>
+    <div class="box">
+      <b>Exportar</b>
+      <p class="muted" style="font-size:14px">Descarga el stock (o solo lo que ha cambiado) para subirlo a Cardmarket.</p>
+      <div class="row"><button class="b" id="expAll">Todo</button><button class="b s" id="expChanged">Solo cambios</button></div>
+      <button class="b s" style="width:100%;margin-top:8px" id="markSynced">Marcar cambios como subidos</button>
+    </div>
+    <div class="box">
+      <b>Añadir carta a mano</b>
+      <button class="b s" style="width:100%;margin-top:8px" id="addManual">+ Nueva carta</button>
+    </div>
+    <div class="box">
+      <b>Historial de cambios</b>
+      <div id="log" style="font-size:13px"></div>
+    </div>
+    <div class="box">
+      <b>Stock de ejemplo</b>
+      <p class="muted" style="font-size:14px">15 cartas de prueba para probar la app sin CSV. Se quitan con un toque.</p>
+      <div class="row"><button class="b s" id="sampleLoad">Cargar ejemplo</button><button class="b s" id="sampleDel">Quitar ejemplo</button></div>
+    </div>
+    <div class="box"><button class="b d" style="width:100%" id="wipe">Borrar todo el stock</button></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="stock" class="on"><span>📦</span>Stock</button>
+  <button data-v="price"><span>💶</span>Precios</button>
+  <button data-v="voice"><span>🎤</span>Voz</button>
+  <button data-v="scan"><span>📷</span>Foto</button>
+  <button data-v="data"><span>⚙️</span>Datos</button>
+</nav>
+
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
