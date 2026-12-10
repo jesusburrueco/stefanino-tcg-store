@@ -130,7 +130,7 @@ function renderStock() {
   }
   $('#stockList').innerHTML = stock.length
     ? (list.slice(0, 200).map(itemRow).join('') || '<p class="muted center">Nada encontrado.</p>') + (list.length > 200 ? `<p class="muted center">Mostrando 200 de ${list.length}</p>` : '')
-    : '<div class="box center"><p>Tu stock está vacío.</p><p class="muted">Importa el CSV de Cardmarket en ⚙️ Datos, o añade cartas desde Precios o Foto.</p><button class="b s" onclick="loadSample()">Cargar stock de ejemplo</button></div>';
+    : '<div class="box center"><p>Tu stock está vacío.</p><p class="muted">Importa el CSV de Cardmarket en ⚙️ Datos, o añade cartas desde Precios o Foto.</p><button class="b" onclick="loadShop()">Cargar stock de la tienda</button></div>';
 }
 $('#q').oninput = renderStock; $('#sort').onchange = renderStock;
 $('#stockList').onclick = e => { const el = e.target.closest('.item'); if (el) editItem(stock.find(i => i.id === el.dataset.id)); };
@@ -498,12 +498,12 @@ $('#pasteGo').onclick = () => {
   if (!confirm(`He encontrado ${rows.length} ofertas. ¿Importarlas${$('#replaceAll').checked ? ' reemplazando el stock actual' : ''}?`)) return;
   addListings(rows, $('#replaceAll').checked); $('#pasteIn').value = ''; show('stock');
 };
-$('#shopLoad').onclick = async () => {
-  if (stock.length && !confirm('Esto reemplaza el stock actual por el de la tienda (lista del 10/12). ¿Seguir?')) return;
+async function loadShop() {
   const t = await (await fetch('stock-tienda.txt', { cache: 'no-store' })).text();
   const rows = t.split('\n').filter(Boolean).map(l => { const [name, cond, comments, price, qty] = l.split('|'); return { name, cond, comments, price: parseFloat(price.replace(',', '.')), qty: parseInt(qty, 10) }; });
-  addListings(rows, true); show('stock');
-};
+  addListings(rows, true); localStorage.setItem('shopLoaded', '1'); show('stock');
+}
+$('#shopLoad').onclick = () => { if (!stock.length || confirm('Esto reemplaza el stock actual por el de la tienda (lista del 10/12). ¿Seguir?')) loadShop(); };
 
 // Identifica cartas con nombre en español: busca en Scryfall el nombre en inglés, imagen y precio de referencia.
 async function findSpanish(es) {
@@ -591,6 +591,8 @@ $('#sampleDel').onclick = removeSample;
 
 // ---------- Arranque ----------
 renderSummary(); renderStock();
-if (stock.some(i => i.needsId)) identifyAll();
+// Primera vez: carga sola el stock de la tienda (si el stock está vacío o solo tiene cartas de ejemplo).
+if (!localStorage.getItem('shopLoaded') && stock.every(i => i.sample)) loadShop().catch(() => toast('No he podido cargar el stock de la tienda'));
+else if (stock.some(i => i.needsId)) identifyAll();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 if (navigator.storage?.persist) navigator.storage.persist();

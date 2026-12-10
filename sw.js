@@ -1,5 +1,5 @@
 // Cache the app shell so it opens instantly from the home screen.
-const CACHE = 'stefanino-v2';
+const CACHE = 'stefanino-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'stock-tienda.txt', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png'];
 
 self.addEventListener('install', e => {
